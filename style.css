@@ -488,6 +488,11 @@ a.github-link img {
     display: none; /* Hide if overlaps */
   }
 }
+@media (max-width: 225vh) {
+  .year-column4 {
+    display: none; /* Hide if overlaps */
+  }
+}
 
 @media (max-width: 100vh) {
   body {
