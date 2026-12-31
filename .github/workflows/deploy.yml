@@ -19,30 +19,66 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
-          python-version: "3.9"
+          python-version: "3.13"
 
       - name: Install dependencies
         run: pip install requests
 
+      - name: Restore latest data.json
+        run: |
+          if git fetch --depth=1 origin gh-pages 2>/dev/null && git show FETCH_HEAD:data.json > data.gh-pages.json 2>/dev/null; then
+            python - <<'PY'
+          import json, os, shutil
+
+          def get_ts(path):
+              try:
+                  with open(path, "r", encoding="utf-8") as f:
+                      d = json.load(f)
+                  if isinstance(d, dict) and "gitCommits" in d:
+                      return str(d.get("lastUpdated", ""))
+                  return None
+              except Exception:
+                  return None
+
+          main_ts = get_ts("data.json")
+          pages_ts = get_ts("data.gh-pages.json")
+          if pages_ts is not None and (main_ts is None or pages_ts >= main_ts):
+              shutil.move("data.gh-pages.json", "data.json")
+              print(f"Using data.json from gh-pages (lastUpdated={pages_ts or 'legacy'})")
+          else:
+              os.remove("data.gh-pages.json")
+              print(f"Keeping data.json from main (lastUpdated={main_ts or 'legacy'})")
+          PY
+          else
+            rm -f data.gh-pages.json
+            echo "No gh-pages data.json found; using repository copy."
+          fi
+
       - name: Generate Data
+        id: generate
         env:
           GITHUB_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          # 75% chance to skip the update (since it schedules 4 times a day, averages to ~1 run/day)
-          if [ $(( $RANDOM % 100 )) -lt 96 ]; then
-            echo "Skipping update to save minutes and keep activity natural."
-            exit 0
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            # 75% chance to skip the update (since it schedules 4 times a day, averages to ~1 run/day)
+            if [ $(( $RANDOM % 100 )) -lt 96 ]; then
+              echo "Skipping update to save minutes and keep activity natural."
+              echo "updated=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
 
-          python generate_data.py # This creates data.json in the current folder
+          python generate_data.py # Updates data.json incrementally in the current folder
+          echo "updated=true" >> "$GITHUB_OUTPUT"
 
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
+        if: github.event_name != 'schedule' || steps.generate.outputs.updated == 'true'
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./

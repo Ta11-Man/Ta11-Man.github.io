@@ -169,7 +169,7 @@ async function loadGitHubActivity() {
   } catch (error) {
     console.error("Error loading GitHub activity:", error);
     // Show error in all grids
-    ["2023", "2024", "2025", "2026"].forEach((year) => {
+    ["2023", "2024", "2025", "2026", "2027"].forEach((year) => {
       const grid = document.getElementById(`grid-${year}`);
       if (grid) grid.innerHTML = '<div class="error-text">Failed</div>';
     });
