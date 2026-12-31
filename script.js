@@ -178,8 +178,19 @@ async function loadGitHubActivity() {
 
 function renderAllYears(gitCommits) {
   // gitCommits is array of { year: "202X", commits: [...] }
-  gitCommits.forEach((yearData) => {
-    renderYearGrid(yearData.year, yearData.commits);
+  const dataByYear = new Map(
+    gitCommits.map((yearData) => [String(yearData.year), yearData.commits])
+  );
+  ["2023", "2024", "2025", "2026", "2027"].forEach((year) => {
+    const commits = dataByYear.get(year);
+    if (commits && commits.length > 0) {
+      renderYearGrid(year, commits);
+    } else {
+      const grid = document.getElementById(`grid-${year}`);
+      if (grid) {
+        grid.innerHTML = '<div class="loading-text">—</div>';
+      }
+    }
   });
 }
 

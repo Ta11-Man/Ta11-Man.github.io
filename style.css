@@ -374,6 +374,7 @@ a.github-link img {
 .years-wrapper {
   display: flex;
   flex-direction: row;
+  align-items: flex-start;
   gap: 1vw;
   pointer-events: auto; /* Re-enable clicks on grids */
 }
@@ -415,7 +416,7 @@ a.github-link img {
 .contribution-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: repeat(53, 1fr); /* Up to 53 weeks */
+  grid-template-rows: repeat(53, auto); /* Up to 53 weeks */
   gap: 2px;
 }
 
@@ -453,10 +454,12 @@ a.github-link img {
 }
 .loading-text,
 .error-text {
+  grid-column: 1 / -1;
+  grid-row: 1;
   font-family: var(--Hurmit-m);
   font-size: 1.4vh;
   text-align: center;
-  padding: 2vh 0;
+  padding: 2vh 0.5vh;
   color: var(--text-secondary);
 }
 .error-text {
